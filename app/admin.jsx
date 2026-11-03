@@ -3,17 +3,31 @@ import React,{useEffect,useState} from "react";
 import {CalendarDays,ChartColumn,Clock3,Link as LinkIcon,Copy,Check,Settings2,Plus,Trash2,ChevronRight,ChevronLeft,ArrowUpRight,Scissors} from "lucide-react";
 import {Title,api,ErrorBox,extras} from "./ui";
 import {Calendar} from "./booking";
+import CatalogEditor from "./catalog-editor";
 import {hm,today,addDays,dateLabel,startsAt,weeks,money} from "../lib/model";
 import {metrics} from "../lib/metrics";
 function Config({initial,version,shop,refresh}){
  const [cfg,C]=useState(()=>structuredClone(initial)),[msg,M]=useState(""),[err,E]=useState(""),[wait,W]=useState(false);
- function change(f){const next=structuredClone(cfg);f(next);C(next);M("");E("")}
+ const [reading,setReading]=useState(false),[baseVersion,setVersion]=useState(version);
+ function change(f){C(prev=>{const next=structuredClone(prev);f(next);return next;});M("");E("");}
  const time=str=>{const [h,m]=str.split(":").map(Number);return h*60+m};
- async function save(e){e.preventDefault();W(true);E("");try{await api("config",{shop:shop.id,version,config:cfg});await refresh();M("Configurações salvas.")}catch(e){E(e.message)}finally{W(false)}}
+ async function save(e){
+  e.preventDefault();if(wait||reading)return;
+  W(true);E("");
+  try {
+   const config=structuredClone(cfg),photos={};
+   for(const cut of config.cuts){
+    if(cut.draftPhoto)photos[cut.id]=cut.draftPhoto;
+    delete cut.draftPhoto;
+   }
+   const result=await api("config",{shop:shop.id,version:baseVersion,config,photos});
+   C(result.config);setVersion(result.version);M("Configurações salvas.");await refresh();
+  }catch(e){E(e.message);}finally{W(false);}
+ }
  function pair(item,update,extra=false){return <><label>Preço (R$)<input aria-label={"Preço de "+(item.name||"complemento")} type="number" min="0" step=".01" required defaultValue={(item.price/100).toFixed(2)} onChange={e=>change(c=>update(c,"price",Math.round(Number(e.target.value)*100)))}/></label><label>Duração (min)<input type="number" min={extra?0:1} max={1440} required defaultValue={item.duration} onChange={e=>change(c=>update(c,"duration",Number(e.target.value)))}/></label></>}
- return <form className="stack" onSubmit={save}><section className="panel"><h3>Expediente semanal</h3><p>Defina os dias e os horários de atendimento.</p>{weeks.map((w,i)=><div className="hours-row" key={w}><label className="check-label"><input type="checkbox" checked={!!cfg.hours[i]} onChange={e=>change(c=>c.hours[i]=e.target.checked?[540,1080]:null)}/>{w}</label>{cfg.hours[i]?<><input aria-label={"Abertura "+w} type="time" required value={hm(cfg.hours[i][0])} onChange={e=>change(c=>c.hours[i][0]=time(e.target.value))}/><span>até</span><input aria-label={"Encerramento "+w} type="time" required value={hm(cfg.hours[i][1])} onChange={e=>change(c=>c.hours[i][1]=time(e.target.value))}/></>:<small>Fechada</small>}</div>)}</section>
- <section className="panel"><h3>Catálogo de cortes</h3>{cfg.cuts.map((cut,i)=><div className="edit-row" key={cut.id}><label>Nome do corte<input required maxLength={100} value={cut.name} onChange={e=>change(c=>c.cuts[i].name=e.target.value)}/></label>{pair(cut,(c,k,v)=>c.cuts[i][k]=v)}<button type="button" className="icon-btn" aria-label={"Remover "+cut.name} onClick={()=>change(c=>c.cuts.splice(i,1))}><Trash2 size={16}/></button></div>)}<button type="button" className="outline" onClick={()=>change(c=>c.cuts.push({id:crypto.randomUUID(),name:"",price:0,duration:30}))}><Plus size={16}/>Adicionar corte</button></section>
- <section className="panel"><h3>Outro e complementos</h3>{[["other","Outro"],["beard","Barba"],["brow","Sobrancelha"]].map(([key,name])=><div className="edit-row" key={key}><b>{name}</b>{pair(cfg[key],(c,k,v)=>c[key][k]=v,key!=="other")}</div>)}</section><ErrorBox error={err}/>{msg&&<p role="status" className="notice">{msg}</p>}<button className="button" disabled={wait}>{wait?"Salvando…":"Salvar configurações"}<Check size={16}/></button></form>
+ return <form onSubmit={save}><fieldset className="config-fieldset stack" disabled={wait}><section className="panel"><h3>Expediente semanal</h3><p>Defina os dias e os horários de atendimento.</p>{weeks.map((w,i)=><div className="hours-row" key={w}><label className="check-label"><input type="checkbox" checked={!!cfg.hours[i]} onChange={e=>change(c=>c.hours[i]=e.target.checked?[540,1080]:null)}/>{w}</label>{cfg.hours[i]?<><input aria-label={"Abertura "+w} type="time" required value={hm(cfg.hours[i][0])} onChange={e=>change(c=>c.hours[i][0]=time(e.target.value))}/><span>até</span><input aria-label={"Encerramento "+w} type="time" required value={hm(cfg.hours[i][1])} onChange={e=>change(c=>c.hours[i][1]=time(e.target.value))}/></>:<small>Fechada</small>}</div>)}</section>
+ <CatalogEditor cfg={cfg} shop={shop} change={change} pair={pair} onReading={setReading}/>
+ <section className="panel"><h3>Outro e complementos</h3>{[["other","Outro"],["beard","Barba"],["brow","Sobrancelha"]].map(([key,name])=><div className="edit-row" key={key}><b>{name}</b>{pair(cfg[key],(c,k,v)=>c[key][k]=v,key!=="other")}</div>)}</section><ErrorBox error={err}/>{msg&&<p role="status" className="notice">{msg}</p>}<button className="button" disabled={wait||reading}>{wait?"Salvando…":"Salvar configurações"}<Check size={16}/></button></fieldset></form>
 }
 function Stats({rows,cfg}){
  const [from,F]=useState(addDays(today(),-7)),[to,T]=useState(addDays(today(),7));

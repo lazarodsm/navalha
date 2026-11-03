@@ -3,6 +3,8 @@ import React,{useState,useEffect} from "react";
 import {Scissors,CalendarDays,Store,ArrowRight,ArrowUpRight,MapPin,Clock3,ChevronLeft,ChevronRight,UserRound,LogOut,LayoutDashboard,X,Copy,Check,Link as LinkIcon,SlidersHorizontal,ChartColumn,Menu,Search,Compass,ImagePlus,Plus,Trash2} from "lucide-react";
 import {shops,initialConfig,hm,money,today,weekday,weeks,dayDate,dateLabel,addDays,startsAt,slots,service} from "../lib/model";
 import Admin from "./admin";
+import Directory from "./directory";
+import Reviews from "./reviews";
 import Booking from "./booking";
 export async function api(action,body){
  const res=await fetch("/api/"+action,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
@@ -16,8 +18,8 @@ function Pole(){return <svg width="25" height="39" viewBox="0 0 26 42" aria-hidd
 function Brand(){return <a className="brand" href="#/"><Pole/><span>Navalha<span className="brand-dot">.</span></span></a>}
 function Home({admin=false}){
  return <><section className="hero"><div className="hero-copy"><div className="overline light"><span/>GUIA DE BARBEARIAS</div><h1>Seu próximo corte<br/><i>começa aqui.</i></h1><p>Escolha sua barbearia e encontre o melhor horário.</p></div><img className="razor" src="/art/navalha.svg" alt="Ilustração de uma navalha clássica"/></section>
- <div className="section-head"><div><div className="overline"><span/>SELEÇÃO NAVALHA</div><h2>{admin?"Acessar painel do barbeiro":"Escolha sua barbearia"}</h2></div><span className="count"><Store size={14}/> 2 barbearias</span></div>
- <div className="shop-grid">{shops.map((s,i)=><article className="shop-card" key={s.id}><div className="shop-art"><img src={"/art/"+s.art+".svg"} alt={i?"Máquina de corte e pente em gravura":"Cadeira de barbeiro clássica em gravura"}/><span className="art-label">EST. {s.since}</span></div><div className="card-copy"><div className="card-name"><h3>{s.name}</h3><span className={"tag tag"+i}>{s.tag}</span></div><div className="location"><MapPin size={14}/>{s.area} · {s.city}</div><p>{s.blurb}</p><a className="button block" href={"#/"+(admin?"painel/":"b/")+s.id}>{admin?"Entrar no painel":"Agendar horário"}<ArrowRight size={16}/></a></div></article>)}</div></>
+ <Directory admin={admin}/></>
+
 }
 export function Title({eyebrow,title,desc}){return <div className="view-title"><div className="overline"><span/>{eyebrow}</div><h1>{title}</h1>{desc&&<p>{desc}</p>}</div>}
 function Auth({shop,admin,onLogin}){
@@ -31,19 +33,24 @@ function Auth({shop,admin,onLogin}){
 }
 function Profile({user}){
  const [rows,R]=useState(null),[err,E]=useState(""),[hist,H]=useState(false);
- useEffect(()=>{api("mine").then(R).catch(e=>E(e.message))},[user.id]);
+ useEffect(()=>{
+  let active=true;
+  const refresh=()=>{if(!document.hidden)api("mine").then(rows=>{if(active){R(rows);E("");}}).catch(e=>{if(active)E(e.message);});};
+  refresh();const timer=setInterval(refresh,30000);window.addEventListener("focus",refresh);
+  return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh);};
+ },[user.id]);
  const done=(rows||[]).filter(r=>r.status==="Concluído"),next=(rows||[]).filter(r=>r.status==="Confirmado"&&startsAt(r.date,r.start)>Date.now()).at(-1);
  return <><Title eyebrow="ÁREA DO CLIENTE" title={"Olá, "+user.name.split(" ")[0]+"."}/><div className="summary-grid"><div className="panel"><small>PRÓXIMO AGENDAMENTO</small><h3>{next?dateLabel(next.date)+" · "+hm(next.start):"Nenhum horário marcado"}</h3>{next&&<p>{shops.find(s=>s.id===next.shop)?.name} · {next.cut}</p>}<a href="#/" className="text-link">Agendar um corte <ArrowRight size={15}/></a></div><div className="panel"><small>ÚLTIMO CORTE REALIZADO</small><h3>{done.length?dateLabel(done[0].date,{dateStyle:"long"}):"Ainda sem cortes"}</h3></div></div>
- <div className="tabs"><button className={!hist?"active":""} onClick={()=>H(false)}>Meus agendamentos</button><button className={hist?"active":""} onClick={()=>H(true)}>Histórico de cortes</button></div><ErrorBox error={err}/><div className="panel">{rows?(hist?done:rows).map(r=><div className="row" key={r.id}><span><b>{r.cut} · {shops.find(s=>s.id===r.shop)?.name}</b><small>{dateLabel(r.date,{dateStyle:"long"})} às {hm(r.start)} · {extras(r)} · {money(r.price)}</small></span><span className="tag">{r.status}</span></div>):"Carregando…"}{rows&&!(hist?done:rows).length&&<p>Nenhum atendimento por aqui.</p>}</div></>
+ <div className="tabs"><button className={!hist?"active":""} onClick={()=>H(false)}>Meus agendamentos</button><button className={hist?"active":""} onClick={()=>H(true)}>Histórico de cortes</button></div><ErrorBox error={err}/>{!hist&&rows&&<Reviews rows={rows} saved={(id,rating)=>R(current=>current.map(row=>row.id===id?{...row,rating}:row))}/>}<div className="panel">{rows?(hist?done:rows).map(r=><div className="row" key={r.id}><span><b>{r.cut} · {shops.find(s=>s.id===r.shop)?.name}</b><small>{dateLabel(r.date,{dateStyle:"long"})} às {hm(r.start)} · {extras(r)} · {money(r.price)}</small></span><span className="tag">{r.rating?"★ "+r.rating+"/5 · Avaliado":r.status}</span></div>):"Carregando…"}{rows&&!(hist?done:rows).length&&<p>Nenhum atendimento por aqui.</p>}</div></>
 }
 export default function App(){
  const [route,Route]=useState("/"),[user,U]=useState(null),[ready,Ready]=useState(false),[sessionErr,SE]=useState("");
  useEffect(()=>{const change=()=>{Route(location.hash.slice(1)||"/");window.scrollTo(0,0)};change();window.addEventListener("hashchange",change);api("session").then(r=>U(r.user)).catch(e=>SE(e.message)).finally(()=>Ready(true));return()=>window.removeEventListener("hashchange",change)},[]);
- const [,path,sid]=route.split("/"),shop=shops.find(x=>x.id===sid);
+ const [routePath,search=""]=route.split("?"),[,path,sid]=routePath.split("/"),shop=shops.find(x=>x.id===sid);
  let body;
  if(path==="painel"&&!shop)body=<Home admin/>;
  else if(path==="perfil"||(shop&&["b","painel"].includes(path))){
-  const admin=path==="painel";body=!ready?<p>Carregando…</p>:!user||(admin&&user.shop!==sid)?<Auth key={route} shop={shop} admin={admin} onLogin={U}/>:admin?<Admin key={sid} shop={shop}/>:path==="perfil"?<Profile user={user}/>:<Booking key={sid} shop={shop}/>;
+  const admin=path==="painel";body=!ready?<p>Carregando…</p>:!user||(admin&&user.shop!==sid)?<Auth key={route} shop={shop} admin={admin} onLogin={U}/>:admin?<Admin key={sid} shop={shop}/>:path==="perfil"?<Profile user={user}/>:<Booking key={route} shop={shop} search={search}/>;
  }else body=<Home/>;
  return <><header><div className="top"><Brand/><nav><a className={!path||path==="b"?"on":""} href="#/"><Store size={16}/>Barbearias</a><a className={path==="perfil"?"on":""} href="#/perfil"><CalendarDays size={16}/>Meus agendamentos</a></nav><a className="admin-link" href={"#/painel"+(user?.shop?"/"+user.shop:"")}><LayoutDashboard size={15}/><span>Painel do barbeiro</span><ArrowUpRight size={13}/></a>{user&&<button title={"Sair de "+user.name} aria-label="Sair" className="icon-btn" onClick={async()=>{try{await api("logout",{});U(null);go("/")}catch(e){SE(e.message)}}}><LogOut size={17}/></button>}</div></header><main><ErrorBox error={sessionErr}/>{body}</main><footer><Brand/><span>Agenda de barbearias</span><Scissors size={15}/></footer></>
 }
