@@ -1,7 +1,7 @@
 "use client";
 import React,{useEffect,useState} from "react";
 import {ArrowRight,MapPin,Search,Star,Store,X} from "lucide-react";
-import {shops,today,hm,normalized} from "../lib/model";
+import {today,hm,normalized} from "../lib/model";
 import {api,ErrorBox} from "./ui";
 import {profileImage} from "../lib/photos";
 
@@ -17,7 +17,7 @@ export default function Directory({admin,shops}) {
     .then(data=>{if(active){setResponse({date,data});setError("");}})
     .catch(e=>{if(active){setError(e.message);setResponse(null);}});
   }
-  setError("");reload();
+  reload();
   window.addEventListener("focus",reload);
   return ()=>{active=false;window.removeEventListener("focus",reload);};
  },[date,retry]);

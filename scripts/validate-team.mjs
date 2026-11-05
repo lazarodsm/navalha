@@ -56,9 +56,16 @@ let date=addDays(today(),20);while(!snapshot.config.hours[new Date(date+"T12:00:
 const start=slots(snapshot.config,date,[],30).find(s=>s.available).t;
 const payload={shop,version:snapshot.version,date,start,cut:"c0",barber};
 assert.equal((await call("book",{...payload,barber:"adminestudio"},client)).status,400);
+assert.equal((await call("book",{...payload,date:"2032-02-31"},client)).status,400);
+assert.equal((await call("book",{...payload,beard:"false"},client)).status,400);
+assert.equal((await call("directory?date=2032-02-31")).status,400);
+const invalidLegacyRow={date:"2032-02-31",status:"Concluído",price:5500};
+assert.equal(metrics([invalidLegacyRow],snapshot.config,"2032-02-25","2032-03-03").all,0);
 const race=await Promise.all([call("book",payload,client),call("book",payload,client)]);
 assert.deepEqual(race.map(r=>r.status).sort(),[200,409],"same barber cannot be double booked");
 const reservation=race.find(r=>r.status===200).data.id;
+for(const status of ["Concluído","Não compareceu"])
+ assert.equal((await call("status",{shop,id:reservation,status},owner)).status,409);
 const other=ok(await call("book",{...payload,barber:"adminoficina"},client));
 assert.equal((await call("book",{...payload,start:start+15},client)).status,409);
 assert.equal((await call("status",{shop,id:other.id,status:"Cancelado"},staff)).status,409);
@@ -73,6 +80,7 @@ ok(await call("team",{shop,action:"active",id:barber,active:true},owner));
 assert(ok(await call("directory?date="+date))[shop].times.includes(start),"directory aggregates free barbers");
 const legacy=sqlite.prepare("SELECT id FROM bookings WHERE user='demo0' AND status='Concluído' LIMIT 1").get();
 const demo=(await call("login",{email:"cliente@navalha.demo",password:"Navalha123"})).cookie;
+assert.equal((await call("create-shop",{name:"Demo",area:"Centro",city:"SP",photoPreset:"modern"},demo)).status,403);
 ok(await call("review",{id:legacy.id,rating:5},demo));
 assert.equal(ok(await call("directory"))[shop].average,undefined,"review can be submitted while hidden");
 const latest=ok(await call("shop?shop="+shop));
