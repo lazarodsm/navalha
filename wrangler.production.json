@@ -1,0 +1,28 @@
+{
+  "compatibility_date": "2026-05-15",
+  "assets": {
+    "directory": "dist/client"
+  },
+  "name": "navalha",
+  "workers_dev": true,
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.js",
+        "**/*.mjs"
+      ]
+    }
+  ],
+  "no_bundle": true,
+  "main": "dist/server/index.js",
+  "hyperdrive": [
+    {
+      "id": "4864e7659a88429dbc97c98d9853faf9",
+      "binding": "HYPERDRIVE"
+    }
+  ]
+}

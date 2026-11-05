@@ -1,0 +1,23 @@
+{
+  "compatibility_date": "2026-05-15",
+  "assets": {
+    "directory": "dist/client"
+  },
+  "name": "navalha-teste",
+  "workers_dev": true,
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.js",
+        "**/*.mjs"
+      ]
+    }
+  ],
+  "no_bundle": true,
+  "main": "dist/server/index.js",
+  "hyperdrive": []
+}
