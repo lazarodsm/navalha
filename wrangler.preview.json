@@ -19,5 +19,10 @@
   ],
   "no_bundle": true,
   "main": "dist/server/index.js",
-  "hyperdrive": []
+  "hyperdrive": [
+    {
+      "id": "fa83c96a96b147f282f4ecdfdc6622c2",
+      "binding": "HYPERDRIVE"
+    }
+  ]
 }
