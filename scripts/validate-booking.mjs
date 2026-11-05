@@ -21,7 +21,7 @@ const adm=await call("login",{shop,admin:true,email:"oficina@navalha.demo",passw
 assert.equal(adm.status,200);const admin=adm.cookie;
 assert.equal((await call("admin?shop=estudio",null,admin)).status,403);
 const before=(await call("admin?shop="+shop,null,admin)).data;
-const payload={shop,version,date,start,cut:"other",beard:true,brow:false,description:"",photo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZQAAAABJRU5ErkJggg=="};
+const payload={shop,barber:seed.data.barbers[0].id,version,date,start,cut:"other",beard:true,brow:false,description:"",photo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZQAAAABJRU5ErkJggg=="};
 assert.equal((await call("book",{...payload,photo:""},one)).status,400);
 const created=await call("book",payload,one);assert.equal(created.status,200,JSON.stringify(created.data));
 const id=created.data.id;

@@ -15,6 +15,13 @@
       "when": 1793665586388,
       "tag": "0001_chilly_otto_octavius",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793837921254,
+      "tag": "0002_clumsy_apocalypse",
+      "breakpoints": true
     }
   ]
 }

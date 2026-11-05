@@ -3,8 +3,9 @@ import React,{useEffect,useState} from "react";
 import {ArrowRight,MapPin,Search,Star,Store,X} from "lucide-react";
 import {shops,today,hm,normalized} from "../lib/model";
 import {api,ErrorBox} from "./ui";
+import {profileImage} from "../lib/photos";
 
-export default function Directory({admin}) {
+export default function Directory({admin,shops}) {
  const [name,setName]=useState(""),[area,setArea]=useState("");
  const [date,setDate]=useState(""),[hour,setHour]=useState("");
  const [response,setResponse]=useState(null),[error,setError]=useState("");
@@ -39,6 +40,7 @@ export default function Directory({admin}) {
   <div className="section-head"><div><div className="overline"><span/>SELEÇÃO NAVALHA</div><h2>{admin?"Acessar painel do barbeiro":"Escolha sua barbearia"}</h2></div>
    <span className="count" aria-live="polite"><Store size={14}/>{waiting?"Consultando…":filtered.length+" "+(filtered.length===1?"barbearia":"barbearias")}</span>
   </div>
+  {admin&&<a className="button create-shop-link" href="#/criar">Cadastrar minha barbearia</a>}
   <div className="directory-filters" role="search" aria-label="Filtrar barbearias">
    <label>Nome da barbearia<span className="filter-field"><Search size={15}/><input type="search" placeholder="Pesquisar por nome" value={name} onChange={e=>setName(e.target.value)}/></span></label>
    <label>Localização<span className="filter-field"><MapPin size={15}/><input type="search" placeholder="Bairro ou cidade" value={area} onChange={e=>setArea(e.target.value)}/></span></label>
@@ -51,9 +53,9 @@ export default function Directory({admin}) {
   {!waiting&&!error&&!filtered.length&&<div className="panel filter-empty"><h3>Nenhuma barbearia encontrada</h3><p>Experimente outro nome, localização ou horário.</p><button className="outline" onClick={clear}>Limpar filtros</button></div>}
   <div className="shop-grid">{filtered.map(s=>{
    const stats=info?.[s.id],classic=s.id==="oficina";
-   return <article className="shop-card" key={s.id}><div className="shop-art"><img src={"/art/"+s.art+".svg"} alt={classic?"Cadeira de barbeiro clássica em gravura":"Máquina de corte e pente em gravura"}/><span className="art-label">EST. {s.since}</span></div>
+   return <article className="shop-card" key={s.id}><div className="shop-art"><img src={profileImage(stats,"shop",s.id)} alt={"Foto de "+s.name}/>{s.since&&<span className="art-label">EST. {s.since}</span>}</div>
     <div className="card-copy"><div className="card-name"><h3>{s.name}</h3><span className={"tag "+(classic?"tag0":"tag1")}>{s.tag}</span></div>
-    <div className="card-meta"><div className="location"><MapPin size={14}/>{s.area} · {s.city}</div>{stats&&<small className="shop-rating"><Star size={13}/>{stats.count?stats.average.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" ("+stats.count+")":"Sem avaliações"}</small>}</div>
+    <div className="card-meta"><div className="location"><MapPin size={14}/>{s.area} · {s.city}</div>{stats?.showRating&&<small className="shop-rating"><Star size={13}/>{stats.count?stats.average.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" ("+stats.count+")":"Sem avaliações"}</small>}</div>
     <p>{s.blurb}</p>{date&&stats?.times?.length>0&&<p className="free-time">{hour?"Disponível às "+hour:"Horários livres a partir das "+hm(stats.times[0])}</p>}
     <a className="button block" href={bookingLink(s)}>{admin?"Entrar no painel":"Agendar horário"}<ArrowRight size={16}/></a></div></article>;
   })}</div>

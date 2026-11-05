@@ -4,7 +4,7 @@ import {Plus,Trash2,Camera} from "lucide-react";
 import {presets,cutImage} from "../lib/model";
 import {ErrorBox} from "./ui";
 
-async function preparePhoto(file){
+export async function preparePhoto(file){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>12*1024*1024)
   throw new Error("Escolha uma foto JPG, PNG ou WebP de até 12 MB.");
  const bitmap=await createImageBitmap(file);
